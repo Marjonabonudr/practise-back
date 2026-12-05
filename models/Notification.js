@@ -10,7 +10,7 @@ module.exports = (sequelize, DataTypes) => {
     dedupeKey: { type: DataTypes.STRING, allowNull: true },
     isRead: { type: DataTypes.BOOLEAN, defaultValue: false },
     resolvedAt: { type: DataTypes.DATE, allowNull: true }, // shart bartaraf bo'lsa eslatma yopiladi
-  }, { indexes: [{ unique: true, name: 'notifications_user_dedupe', fields: ['userId', 'dedupeKey'] }] });
+  }, { indexes: [{ unique: true, name: 'notifications_user_dedupe', fields: ['userId', 'dedupeKey'] }, { fields: ['userId', 'isRead'] }] });
   Notification.associate = (models) => {
     Notification.belongsTo(models.User, { foreignKey: 'userId', as: 'user' });
   };

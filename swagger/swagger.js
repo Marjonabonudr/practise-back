@@ -11,8 +11,8 @@ const options = {
         },
         servers: [
             {
-                url: 'http://localhost:3000',
-                description: 'Local test server'
+                url: process.env.PUBLIC_API_URL || '/',
+                description: 'Joriy server'
             }
         ],
         components: {
@@ -38,7 +38,7 @@ const swaggerSpec = SwaggerJsDoc(options);
 const setupSwagger = (app) => {
     // app.js va route manzillariga mos kelishi uchun /api-docs qildik
     app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
-    console.log('Swagger UI tayyor: http://localhost:3000/api-docs');
+    console.log('Swagger UI tayyor: /api-docs');
 };
 
 module.exports = setupSwagger;

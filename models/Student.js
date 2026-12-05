@@ -9,7 +9,7 @@ module.exports = (sequelize, DataTypes) => {
     field: { type: DataTypes.STRING, allowNull: false },
     group: { type: DataTypes.STRING, allowNull: true },
     status: { type: DataTypes.ENUM('active', 'archive'), defaultValue: 'active' },
-  }, { indexes: [{ unique: true, name: 'students_user_unique', fields: ['userId'] }] });
+  }, { version: true, indexes: [{ unique: true, name: 'students_user_unique', fields: ['userId'] }] });
   Student.associate = (models) => {
     Student.belongsTo(models.User, { foreignKey: 'userId', as: 'user' });
     Student.hasMany(models.Placement, { foreignKey: 'studentId', as: 'placements' });

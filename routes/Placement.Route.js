@@ -19,8 +19,12 @@ router.use('/placements', protect);
  *   put: { tags: [Placement], summary: "Koordinator: ishga olish natijasi", security: [{ bearerAuth: [] }], parameters: [{ in: path, name: id, required: true, schema: { type: string } }], responses: { '200': { description: OK } } }
  * /api/placements/{id}/mentor:
  *   put: { tags: [Placement], summary: "Koordinator: mentor almashtirish (sabab majburiy)", security: [{ bearerAuth: [] }], parameters: [{ in: path, name: id, required: true, schema: { type: string } }], responses: { '200': { description: OK } } }
+ * /api/placements/{id}/tracking:
+ *   get: { tags: [Placement], summary: "Kunlar (qayd kutilmoqda) va haftalar (hisobot/baho muddatlari) ?from=&to=", security: [{ bearerAuth: [] }], parameters: [{ in: path, name: id, required: true, schema: { type: string } }], responses: { '200': { description: OK } } }
+ * /api/placements/{id}/exempt-weeks:
+ *   put: { tags: [Placement], summary: "Koordinator: bayram/ta'til sababli hisobot talab qilinmaydigan haftalar", security: [{ bearerAuth: [] }], parameters: [{ in: path, name: id, required: true, schema: { type: string } }], responses: { '200': { description: OK } } }
  * /api/placements/{id}/final-assessment:
- *   put: { tags: [Placement], summary: "Mentor: yakuniy baholash", security: [{ bearerAuth: [] }], parameters: [{ in: path, name: id, required: true, schema: { type: string } }], responses: { '200': { description: OK } } }
+ *   put: { tags: [Placement], summary: "Mentor (yoki koordinator mentor nomi va sabab bilan): yakuniy baholash", security: [{ bearerAuth: [] }], parameters: [{ in: path, name: id, required: true, schema: { type: string } }], responses: { '200': { description: OK } } }
  */
 router.post('/placements', authorize('coordinator'), c.createPlacement);
 router.get('/placements', c.getPlacements);
@@ -28,5 +32,7 @@ router.get('/placements/:id', c.getPlacementById);
 router.put('/placements/:id/status', authorize('coordinator'), c.updatePlacementStatus);
 router.put('/placements/:id/hiring', authorize('coordinator'), c.updateHiring);
 router.put('/placements/:id/mentor', authorize('coordinator'), c.changeMentor);
-router.put('/placements/:id/final-assessment', authorize('mentor'), c.setFinalAssessment);
+router.get('/placements/:id/tracking', c.getTracking);
+router.put('/placements/:id/exempt-weeks', authorize('coordinator'), c.setExemptWeeks);
+router.put('/placements/:id/final-assessment', authorize('mentor', 'coordinator'), c.setFinalAssessment);
 module.exports = router;

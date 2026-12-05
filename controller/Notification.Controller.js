@@ -4,6 +4,7 @@ const H = require('../utils/helpers');
 exports.getNotifications = async (req, res) => {
   const where = { userId: req.user.id }; // faqat o'zinikini
   if (req.query.unread === '1') where.isRead = false;
+  if (req.query.active === '1') where.resolvedAt = null; // shart bartaraf bo'lgan (yopilgan) eslatmalarsiz
   const { page, limit, offset } = H.paging(req.query, 50);
   const { count, rows } = await Notification.findAndCountAll({ where, limit, offset, order: [['createdAt', 'DESC']] });
   const unread = await Notification.count({ where: { userId: req.user.id, isRead: false, resolvedAt: null } });

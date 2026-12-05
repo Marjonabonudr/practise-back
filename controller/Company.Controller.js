@@ -29,7 +29,7 @@ exports.getCompanyById = async (req, res) => {
   });
   if (!c) return H.fail(res, 404, 'Kompaniya topilmadi');
   const j = c.toJSON();
-  j.placements = j.placements.map(H.serializePlacement);
+  j.placements = j.placements.map((p) => H.serializePlacement(p, 'coordinator'));
   H.ok(res, j);
 };
 
@@ -37,12 +37,15 @@ exports.updateCompany = async (req, res) => {
   const v = H.parse(S.companyUpdate, req.body, res); if (!v) return;
   const c = await Company.findByPk(req.params.id);
   if (!c) return H.fail(res, 404, 'Kompaniya topilmadi');
+  if (H.versionConflict(c, v.version)) return H.fail(res, 409, H.CONFLICT_MSG);
   if (v.status === 'archive' && c.status !== 'archive') {
     const active = await Placement.count({ where: { companyId: c.id, status: ['placed', 'ongoing', 'paused'] } });
     if (active) return H.fail(res, 409, `Kompaniyada ${active} ta faol amaliyot bor, avval ularni yakunlang`);
   }
-  await c.update(v);
-  await H.audit(req.user.id, 'COMPANY_UPDATE', { companyId: c.id, fields: Object.keys(v) }, 'Kompaniya yangilandi');
+  const { version, ...fields } = v;
+  const before = c.toJSON();
+  await c.update(fields);
+  await H.audit(req.user.id, 'COMPANY_UPDATE', { companyId: c.id, ...H.diff(before, c.toJSON(), Object.keys(fields)) }, 'Kompaniya yangilandi');
   H.ok(res, c);
 };
 
