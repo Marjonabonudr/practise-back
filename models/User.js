@@ -7,7 +7,7 @@ module.exports = (sequelize, DataTypes) => {
     status: { type: DataTypes.ENUM('active', 'inactive'), defaultValue: 'active' },
     fullName: { type: DataTypes.STRING, allowNull: true },
     phone: { type: DataTypes.STRING, allowNull: true },
-  });
+  }, { version: true });
   User.associate = (models) => {
     User.hasOne(models.Student, { foreignKey: 'userId', as: 'studentProfile', onDelete: 'SET NULL' });
     User.belongsTo(models.Company, { foreignKey: 'companyId', as: 'company' });

@@ -16,6 +16,10 @@ module.exports = (sequelize, DataTypes) => {
     approvedHours: { type: DataTypes.FLOAT, defaultValue: 0 },
     status: { type: DataTypes.ENUM('placed', 'ongoing', 'paused', 'terminated', 'completed'), defaultValue: 'placed' },
     statusReason: { type: DataTypes.TEXT, allowNull: true },
+    // To'xtatilgan davrlar: [{ from, to|null, reason }] — shu kunlar uchun davomat/hisobot eslatmalari hisoblanmaydi (TZ 3)
+    pausePeriods: { type: DataTypes.JSONB, allowNull: false, defaultValue: [] },
+    // Bayram/ta'til sababli hisobot talab qilinmaydigan haftalar (dushanba sanalari) — TZ 4 "istisno beriladi"
+    exemptWeeks: { type: DataTypes.JSONB, allowNull: false, defaultValue: [] },
     goals: { type: DataTypes.JSONB, allowNull: false },
     // ISHGA OLISH
     hiringStatus: {
@@ -41,6 +45,8 @@ module.exports = (sequelize, DataTypes) => {
       { unique: true, name: 'placements_one_active_per_student', fields: ['studentId'], where: { status: ['placed', 'ongoing', 'paused'] } },
       { fields: ['status'] },
       { fields: ['mentorId'] },
+      { fields: ['studentId'] },
+      { fields: ['companyId'] },
     ],
   });
   Placement.associate = (models) => {

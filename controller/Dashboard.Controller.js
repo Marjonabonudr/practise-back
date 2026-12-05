@@ -75,7 +75,8 @@ const csvCell = (v) => {
 };
 exports.exportToCSV = async (req, res) => {
   const { where, studentWhere } = buildFilter(req.query);
-  const rows = await Placement.findAll({ where, include: tableInclude(studentWhere), order: [['createdAt', 'DESC']], limit: 5000 });
+  const CSV_LIMIT = 20000;
+  const rows = await Placement.findAll({ where, include: tableInclude(studentWhere), order: [['createdAt', 'DESC']], limit: CSV_LIMIT });
   const grades = await lastGrades(rows.map((r) => r.id));
   const period = `${req.query.dateFrom || 'boshidan'} — ${req.query.dateTo || 'hozirgacha'}`;
   const lines = [
@@ -84,6 +85,7 @@ exports.exportToCSV = async (req, res) => {
     '',
     ['F.I.Sh.', 'Yo‘nalish', 'Kompaniya', 'Mentor', 'Boshlanish', 'Tugash', 'Reja soat', 'Tasdiqlangan soat', 'Progress %', 'Oxirgi haftalik baho', 'Amaliyot holati', 'Ishga olish holati'].map(csvCell).join(','),
   ];
+  if (rows.length === CSV_LIMIT) lines.splice(2, 0, ['Eslatma', `Ro‘yxat ${CSV_LIMIT} qatorda cheklangan — filtrlarni toraytiring`].map(csvCell).join(','));
   for (const p of rows) {
     const pr = H.progressOf(p);
     const g = grades[p.id];

@@ -6,7 +6,7 @@ module.exports = (sequelize, DataTypes) => {
     address: { type: DataTypes.STRING, allowNull: false },
     contact: { type: DataTypes.STRING, allowNull: false },
     status: { type: DataTypes.ENUM('active', 'archive'), defaultValue: 'active' },
-  });
+  }, { version: true });
   Company.associate = (models) => {
     Company.hasMany(models.User, { foreignKey: 'companyId', as: 'mentors' });
     Company.hasMany(models.Placement, { foreignKey: 'companyId', as: 'placements' });

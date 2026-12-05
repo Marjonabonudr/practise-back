@@ -12,7 +12,7 @@ module.exports = (sequelize, DataTypes) => {
     sourceKey: { type: DataTypes.STRING, allowNull: true, unique: true }, // avtomatik kartalar takrorlanmasligi uchun
     createdById: { type: DataTypes.UUID, allowNull: true },
     resolvedAt: { type: DataTypes.DATE, allowNull: true },
-  });
+  }, { version: true, indexes: [{ fields: ['placementId', 'status'] }, { fields: ['responsibleId'] }] });
   ActionItem.associate = (models) => {
     ActionItem.belongsTo(models.Placement, { foreignKey: 'placementId', as: 'placement' });
     ActionItem.belongsTo(models.User, { foreignKey: 'responsibleId', as: 'responsible' });

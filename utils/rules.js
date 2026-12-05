@@ -69,7 +69,8 @@ const ruleReports = async (coords) => {
   for (const p of placements) {
     for (const monday of mondays) {
       if (monday > p.endDate || H.addDays(monday, 6) < p.startDate) continue;           // hafta amaliyotdan tashqarida
-      if (H.scheduledDates(p, monday, H.addDays(monday, 6)).length === 0) continue;     // bayram/ta'til/istisno hafta
+      if (H.isExemptWeek(p, monday)) continue;                                           // koordinator istisno bergan hafta (bayram/ta'til)
+      if (H.scheduledDates(p, monday, H.addDays(monday, 6)).length === 0) continue;     // butun hafta dam olish/istisno/to'xtatilgan davrda
       const r = byKey.get(`${p.id}:${monday}`);
       if (!r) {
         if (now > H.reportDeadline(monday)) {
@@ -88,23 +89,27 @@ const ruleReports = async (coords) => {
   await closeResolved('grade_overdue', kGrade);
 };
 
-// 3) Ketma-ket 2 REJALASHTIRILGAN kunda tasdiqlangan sababsiz kelmaslik => koordinatorga signal
+// 3) Ketma-ket 2 REJALASHTIRILGAN kunda TASDIQLANGAN sababsiz kelmaslik => koordinatorga signal.
+//    Oxirgi 60 kundagi ISTALGAN ketma-ket juftlik tekshiriladi (mentor kechroq tasdiqlasa ham signal o'tkazib yuborilmaydi).
+//    Juftlikdan keyin tasdiqlangan "Keldi" qayd paydo bo'lsa, shart bartaraf bo'ldi deb signal yopiladi.
 const ruleAbsence = async (coords) => {
   const today = H.todayStr();
+  const since = H.addDays(today, -60);
   const placements = await ongoing();
   const logs = await WorkLog.findAll({
-    where: { placementId: placements.map((p) => p.id), attendance: 'absent_unreasoned', status: 'approved', date: { [Op.gte]: H.addDays(today, -60) } },
-    attributes: ['placementId', 'date'],
+    where: { placementId: placements.map((p) => p.id), status: 'approved', attendance: ['absent_unreasoned', 'present'], date: { [Op.gte]: since } },
+    attributes: ['placementId', 'date', 'attendance'],
   });
-  const absent = {};
-  for (const l of logs) (absent[l.placementId] ||= new Set()).add(l.date);
+  const absent = {}, present = {};
+  for (const l of logs) ((l.attendance === 'present' ? present : absent)[l.placementId] ||= new Set()).add(l.date);
   const keys = [];
   for (const p of placements) {
-    const set = absent[p.id]; if (!set || set.size < 2) continue;
-    const days = H.scheduledDates(p, H.addDays(today, -60), H.addDays(today, -1)); // bugundan oldingi rejalashtirilgan kunlar
-    if (days.length < 2) continue;
-    const [d1, d2] = days.slice(-2);
-    if (set.has(d1) && set.has(d2)) {
+    const abs = absent[p.id]; if (!abs || abs.size < 2) continue;
+    const days = H.scheduledDates(p, since, H.addDays(today, -1)); // bugundan oldingi rejalashtirilgan kunlar (to'xtatilgan davr chiqarilgan)
+    for (let i = 1; i < days.length; i++) {
+      const d1 = days[i - 1], d2 = days[i];
+      if (!(abs.has(d1) && abs.has(d2))) continue;
+      if ([...(present[p.id] || [])].some((d) => d > d2)) continue; // keyin keldi => shart bartaraf bo'ldi
       const key = `absence:${p.id}:${d2}`; keys.push(key);
       await notifyOnce({ users: coords, type: 'absence_alert', key, placementId: p.id,
         title: '⚠️ Kritik signal: ketma-ket kelmaslik', message: `${nameOf(p)} ketma-ket 2 rejalashtirilgan kunda (${d1}, ${d2}) sababsiz kelmadi.` });
@@ -149,14 +154,22 @@ const ruleLowScore = async (coords, onlyPlacementId = null) => {
 
 const safe = async (name, fn) => { try { await fn(); } catch (e) { console.error(`[qoida] "${name}" xatosi:`, e.message); } };
 
-const runAll = async () => {
+let running = false; // bir vaqtda ikkita tekshiruv ishlamasin (cron + ishga tushganda tekshiruv)
+const guarded = async (fn) => { if (running) return; running = true; try { await fn(); } finally { running = false; } };
+
+const runAll = () => guarded(async () => {
   console.log(`[qoida] tekshiruv boshlandi: ${H.nowLocal()}`);
   const coords = await coordinatorIds();
   await safe('muddat', () => ruleDeadline(coords));
   await safe('hisobot', () => ruleReports(coords));
   await safe('davomat', () => ruleAbsence(coords));
   await safe('past-baho', () => ruleLowScore(coords));
-};
+});
+// Hisobot/baho muddati (koordinator sozlaydi) o'tgan zahoti tekshirish uchun: har soatda ishga tushadi
+const runDeadlines = () => guarded(async () => {
+  const coords = await coordinatorIds();
+  await safe('hisobot', () => ruleReports(coords));
+});
 const lowScoreFor = async (placementId) => ruleLowScore(await coordinatorIds(), placementId);
 
-module.exports = { runAll, lowScoreFor, ruleReports };
+module.exports = { runAll, runDeadlines, lowScoreFor, ruleReports, ruleAbsence, ruleDeadline, ruleLowScore };
